@@ -1,78 +1,72 @@
-const express = require("express");
+const express = require('express');
 const app = express();
 const PORT = 3000;
 
-// Middleware to parse JSON bodies (essential for POST and PUT requests)
+// Middleware to parse JSON bodies
 app.use(express.json());
 
-// In-memory "database" of students
-let students = [
-  { id: 1, name: "Alice Johnson", major: "Computer Science", grade: "A" },
-  { id: 2, name: "Bob Smith", major: "Information Technology", grade: "B" },
+// In-memory data store
+let tasks = [
+    { id: 1, title: "Initial Task", description: "Learn Express.js", status: "completed" }
 ];
 
-// --- CRUD ENDPOINTS ---
+// --- ROUTES ---
 
-// 1. CREATE: Add a new student
-app.post("/students", (req, res) => {
-  const { name, major, grade } = req.body;
-
-  if (!name || !major) {
-    return res.status(400).json({ message: "Name and Major are required" });
-  }
-
-  const newStudent = {
-    id: students.length + 1, // Simple ID generation
-    name,
-    major,
-    grade: grade || "N/A",
-  };
-
-  students.push(newStudent);
-  res.status(201).json(newStudent);
+// 1. READ (Get all tasks)
+app.get('/tasks', (req, res) => {
+    res.status(200).json(tasks);
 });
 
-// 2. READ: View all students
-app.get("/students", (req, res) => {
-  res.status(200).json(students);
+// 2. CREATE (Add a new task)
+app.post('/tasks', (req, res) => {
+    const { title, description } = req.body;
+    
+    if (!title || !description) {
+        return res.status(400).json({ message: "Title and description are required" });
+    }
+
+    const newTask = {
+        id: tasks.length + 1,
+        title,
+        description,
+        status: "pending"
+    };
+
+    tasks.push(newTask);
+    res.status(201).json(newTask);
 });
 
-// 3. READ: View a single student by ID
-app.get("/students/:id", (req, res) => {
-  const student = students.find((s) => s.id === parseInt(req.params.id));
-  if (!student) return res.status(404).json({ message: "Student not found" });
-  res.json(student);
+// 3. UPDATE (Edit an existing task)
+app.put('/tasks/:id', (req, res) => {
+    const { id } = req.params;
+    const { title, description, status } = req.body;
+
+    const task = tasks.find(t => t.id === parseInt(id));
+
+    if (!task) {
+        return res.status(404).json({ message: "Task not found" });
+    }
+
+    if (title) task.title = title;
+    if (description) task.description = description;
+    if (status) task.status = status;
+
+    res.json({ message: "Task updated successfully", task });
 });
 
-// 4. UPDATE: Edit a student's record
-app.put("/students/:id", (req, res) => {
-  const student = students.find((s) => s.id === parseInt(req.params.id));
-  if (!student) return res.status(404).json({ message: "Student not found" });
+// 4. DELETE (Remove a task)
+app.delete('/tasks/:id', (req, res) => {
+    const { id } = req.params;
+    const initialLength = tasks.length;
+    tasks = tasks.filter(t => t.id !== parseInt(id));
 
-  // Update only the fields provided in the request body
-  student.name = req.body.name || student.name;
-  student.major = req.body.major || student.major;
-  student.grade = req.body.grade || student.grade;
+    if (tasks.length === initialLength) {
+        return res.status(404).json({ message: "Task not found" });
+    }
 
-  res.json({ message: "Student updated successfully", student });
+    res.json({ message: "Task deleted successfully" });
 });
 
-// 5. DELETE: Remove a student record
-app.delete("/students/:id", (req, res) => {
-  const studentIndex = students.findIndex(
-    (s) => s.id === parseInt(req.params.id),
-  );
-
-  if (studentIndex === -1) {
-    return res.status(404).json({ message: "Student not found" });
-  }
-
-  const deletedStudent = students.splice(studentIndex, 1);
-  res.json({ message: "Student deleted", record: deletedStudent[0] });
-});
-
-// Start the server
 app.listen(PORT, () => {
-  console.log(`Student Record API is running at http://localhost:${PORT}`);
-  console.log(`Press Ctrl+C to stop the server.`);
+    console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
